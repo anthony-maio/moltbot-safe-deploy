@@ -1,2 +1,6 @@
 .env
 *.log
+.private/
+.claude/
+announcements/
+docs/

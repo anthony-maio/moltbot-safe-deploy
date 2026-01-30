@@ -159,8 +159,9 @@ The solution is HTTPS, even with a self-signed cert. That's what this toolkit pr
 ## IPv6 Support
 
 The LAN scripts detect both IPv4 and IPv6 addresses:
-- IPv4: RFC 1918 private ranges (10.x, 192.168.x, 172.16-31.x)
-- IPv6: ULA (fd00::/8) and link-local (fe80::/10)
+- IPv4: RFC 1918 private ranges (10.x, 192.168.x, 172.16-31.x), loopback (127.x), link-local (169.254.x)
+- IPv4: CGNAT/Tailscale range (100.64-127.x) - so Tailscale users won't get false "public IP" warnings
+- IPv6: ULA (fc00::/7, i.e. fc00::-fdff::) and link-local (fe80::/10, i.e. fe80::-febf::)
 
 If your network prefers IPv6, the scripts will use it automatically. Public IPv6 addresses are refused just like public IPv4.
 

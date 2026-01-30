@@ -27,12 +27,26 @@ if (-not (Test-Path ".env")) {
 }
 
 # Helper functions
+# IPv4 private ranges: RFC 1918 + CGNAT/Tailscale + loopback + link-local
 function Test-PrivateIPv4([string]$ip) {
-    return ($ip -match '^10\.' -or $ip -match '^192\.168\.' -or $ip -match '^172\.(1[6-9]|2[0-9]|3[0-1])\.')
+    # 10.0.0.0/8, 192.168.0.0/16, 172.16.0.0/12
+    if ($ip -match '^10\.' -or $ip -match '^192\.168\.' -or $ip -match '^172\.(1[6-9]|2[0-9]|3[0-1])\.') { return $true }
+    # 127.0.0.0/8 (loopback)
+    if ($ip -match '^127\.') { return $true }
+    # 169.254.0.0/16 (link-local)
+    if ($ip -match '^169\.254\.') { return $true }
+    # 100.64.0.0/10 (CGNAT / Tailscale) - 100.64.x.x to 100.127.x.x
+    if ($ip -match '^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.') { return $true }
+    return $false
 }
 
+# IPv6 private ranges: ULA (fc00::/7) and link-local (fe80::/10)
 function Test-PrivateIPv6([string]$ip) {
-    return ($ip -match '^[fF][cCdD]' -or $ip -match '^[fF][eE]80')
+    # ULA: fc00::/7 - starts with fc or fd
+    if ($ip -match '^[fF][cCdD]') { return $true }
+    # Link-local: fe80::/10 - first hextet fe80-febf (fe8x, fe9x, feax, febx)
+    if ($ip -match '^[fF][eE][89aAbB]') { return $true }
+    return $false
 }
 
 function Get-PrivateLanIP {

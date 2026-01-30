@@ -15,22 +15,31 @@ need_cmd() {
 is_linux() { [[ "${OSTYPE:-}" == linux* ]]; }
 is_macos() { [[ "${OSTYPE:-}" == darwin* ]]; }
 
-# IPv4 private range check (RFC 1918)
+# IPv4 private range check (RFC 1918 + CGNAT/Tailscale + loopback + link-local)
 is_private_ipv4() {
   local ip="$1"
-  [[ "$ip" =~ ^10\..* ]] && return 0
-  [[ "$ip" =~ ^192\.168\..* ]] && return 0
-  [[ "$ip" =~ ^172\.(1[6-9]|2[0-9]|3[0-1])\..* ]] && return 0
+  # 10.0.0.0/8
+  [[ "$ip" =~ ^10\. ]] && return 0
+  # 192.168.0.0/16
+  [[ "$ip" =~ ^192\.168\. ]] && return 0
+  # 172.16.0.0/12 (172.16.x.x - 172.31.x.x)
+  [[ "$ip" =~ ^172\.(1[6-9]|2[0-9]|3[0-1])\. ]] && return 0
+  # 127.0.0.0/8 (loopback)
+  [[ "$ip" =~ ^127\. ]] && return 0
+  # 169.254.0.0/16 (link-local)
+  [[ "$ip" =~ ^169\.254\. ]] && return 0
+  # 100.64.0.0/10 (CGNAT / Tailscale) - 100.64.x.x to 100.127.x.x
+  [[ "$ip" =~ ^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\. ]] && return 0
   return 1
 }
 
 # IPv6 private range check: ULA (fc00::/7) or link-local (fe80::/10)
 is_private_ipv6() {
   local ip="$1"
-  # ULA: fc00::/7 means fc or fd prefix
+  # ULA: fc00::/7 - first hextet fc00-fdff (starts with fc or fd)
   [[ "$ip" =~ ^[fF][cCdD] ]] && return 0
-  # Link-local: fe80::/10
-  [[ "$ip" =~ ^[fF][eE]80 ]] && return 0
+  # Link-local: fe80::/10 - first hextet fe80-febf (fe8x, fe9x, feax, febx)
+  [[ "$ip" =~ ^[fF][eE][89aAbB] ]] && return 0
   return 1
 }
 
