@@ -1,6 +1,6 @@
-# Moltbot Safer Deploy (Docker)
+# Moltbot Safe Deploy
 
-This repository is a public work intended to help combat the epidemic of insecure MoltBot instances exposed to the Internet.  MoltBot is a very powerful, and cool tool but if you do not read the documentation or skip through their onboarding process and willy-nilly start enabling external access you *WILL* eventually be the victim of a bad actor.  I can tell you that the information on these open instances is freely available on the clear and dark web and just about anyone could build an effective scanner on their own to find them.
+This repository is a public work intended to help combat the epidemic of insecure MoltBot instances exposed to the Internet.  MoltBot is a very powerful, and cool tool but if you do not read the documentation or skip through their onboarding process and willy-nilly start enabling external access you *WILL* eventually be the victim of a bad actor.  I can tell you that the information on these open instances is freely available on the clear and dark web and just about anyone who wants to look for them.
 
 *So I built this -  it is simply a Docker wrapper around Moltbot.*
 
@@ -16,7 +16,34 @@ If your users are going to run Moltbot anyway, the goal here is to make the safe
 
 _This is a saf*ER* setup than most users have on their own - it is NOT AIRTIGHT because I am just putting some basic netsec best practices around moltbot - there are still plenty of ways to shoot yourself in the foot otherwise_
 
-## Quick start For the Non-Technical 
+## Quick Start (for people who know Docker)
+
+```bash
+git clone https://github.com/anthony-maio/moltbot-safe-deploy.git
+cd moltbot-safe-deploy
+
+# Create data dirs and .env with random token
+mkdir -p data/clawdbot data/clawd
+cp .env.example .env
+echo "CLAWDBOT_GATEWAY_TOKEN=$(openssl rand -hex 32)" >> .env
+
+# Pull and run
+docker compose pull
+docker compose run --rm --entrypoint "node dist/index.js onboard" moltbot
+docker compose up -d
+
+# Access at http://127.0.0.1:18789/
+```
+
+The image `amaio21/moltbot-safe` is rebuilt weekly to pick up upstream security updates.
+
+To build locally instead (if you want to customize `MOLTBOT_APT_PACKAGES` or don't trust my image):
+```bash
+docker compose build --pull
+docker compose up -d
+```
+
+## Quick Start For the Non-Technical 
 
 ### macOS / Linux
 
@@ -231,7 +258,7 @@ docker compose up -d --force-recreate
 
 | Script | Windows Equivalent | What it does |
 |--------|-------------------|--------------|
-| `scripts/install.sh` | `install.ps1` | Initial setup: builds image, runs onboarding, starts gateway on localhost |
+| `scripts/install.sh` | `install.ps1` | Initial setup: pulls image (or `--build` to build locally), runs onboarding, starts gateway on localhost |
 | `scripts/up.sh` | — | Start the gateway (localhost-only by default) |
 | `scripts/down.sh` | — | Stop the gateway |
 | `scripts/logs.sh` | — | Tail gateway logs |

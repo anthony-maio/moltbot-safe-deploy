@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+BUILD_LOCAL=0
+for arg in "$@"; do
+  case "$arg" in
+    --build) BUILD_LOCAL=1 ;;
+  esac
+done
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/_common.sh"
@@ -9,8 +16,13 @@ ensure_docker
 ensure_data_dirs
 ensure_env_defaults
 
-echo "[1/4] Building local image (moltbot-safe:local)..."
-docker compose -f "$REPO_ROOT/compose.yml" build --pull
+if [[ $BUILD_LOCAL -eq 1 ]]; then
+  echo "[1/4] Building local image..."
+  docker compose -f "$REPO_ROOT/compose.yml" build --pull
+else
+  echo "[1/4] Pulling pre-built image from Docker Hub..."
+  docker compose -f "$REPO_ROOT/compose.yml" pull moltbot
+fi
 
 CONF="$(config_path)"
 if [[ ! -f "$CONF" ]]; then

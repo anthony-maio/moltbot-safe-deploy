@@ -1,7 +1,8 @@
 param(
   [switch]$Lan,
   [switch]$Https,
-  [switch]$LocalHttps
+  [switch]$LocalHttps,
+  [switch]$Build
 )
 
 $ErrorActionPreference = "Stop"
@@ -168,8 +169,13 @@ if ($LocalHttps) {
   Set-EnvKey $envFile 'MOLTBOT_PUBLISH_ADDR' '127.0.0.1'
 }
 
-Write-Host "[1/4] Building local image (moltbot-safe:local)..."
-docker compose -f compose.yml build --pull
+if ($Build) {
+  Write-Host "[1/4] Building local image..."
+  docker compose -f compose.yml build --pull
+} else {
+  Write-Host "[1/4] Pulling pre-built image from Docker Hub..."
+  docker compose -f compose.yml pull moltbot
+}
 
 # Onboarding if config missing
 $configPath = Join-Path $repoRoot 'data\clawdbot\moltbot.json'

@@ -2,13 +2,15 @@ name: moltbot-safe
 
 services:
   moltbot:
+    # Pre-built image from Docker Hub (default). Rebuilt weekly to pick up security updates.
+    # To build locally instead: docker compose build --pull
+    image: ${MOLTBOT_IMAGE:-amaio21/moltbot-safe:latest}
     build:
       context: .
       dockerfile: Dockerfile
       args:
         BASE_IMAGE: ${MOLTBOT_BASE_IMAGE:-ghcr.io/moltbot/moltbot:main}
         APT_PACKAGES: ${MOLTBOT_APT_PACKAGES:-ffmpeg python3 python3-venv git curl ca-certificates}
-    image: moltbot-safe:local
     container_name: moltbot-gateway
     restart: unless-stopped
     init: true
