@@ -105,17 +105,6 @@ ensure_docker() {
   }
 }
 
-gen_token() {
-  if command -v openssl >/dev/null 2>&1; then
-    openssl rand -hex 32
-  else
-    python3 - <<'PY'
-import os, binascii
-print(binascii.hexlify(os.urandom(32)).decode())
-PY
-  fi
-}
-
 load_env() {
   if [[ -f "$ENV_FILE" ]]; then
     set -a
@@ -143,49 +132,18 @@ ensure_env_defaults() {
   [[ -f "$ENV_FILE" ]] || cp "$ENV_EXAMPLE" "$ENV_FILE"
   load_env
 
-  if [[ -z "${CLAWDBOT_GATEWAY_TOKEN:-}" ]]; then
-    local t; t="$(gen_token)"
-    write_env_kv "CLAWDBOT_GATEWAY_TOKEN" "$t"
+  if [[ -z "${OPENCLAW_GATEWAY_HOST:-}" ]]; then
+    write_env_kv "OPENCLAW_GATEWAY_HOST" "127.0.0.1"
   fi
-
-  if [[ -z "${MOLTBOT_PUBLISH_ADDR:-}" ]]; then
-    write_env_kv "MOLTBOT_PUBLISH_ADDR" "127.0.0.1"
+  if [[ -z "${OPENCLAW_GATEWAY_PORT:-}" ]]; then
+    write_env_kv "OPENCLAW_GATEWAY_PORT" "18789"
   fi
-
-  if [[ -z "${MOLTBOT_BASE_IMAGE:-}" ]]; then
-    write_env_kv "MOLTBOT_BASE_IMAGE" "ghcr.io/moltbot/moltbot:main"
+  if [[ -z "${OPENCLAW_PUBLISH_ADDR:-}" ]]; then
+    write_env_kv "OPENCLAW_PUBLISH_ADDR" "127.0.0.1"
   fi
-  if [[ -z "${MOLTBOT_APT_PACKAGES:-}" ]]; then
-    write_env_kv "MOLTBOT_APT_PACKAGES" "ffmpeg python3 python3-venv git curl ca-certificates"
-  fi
-  if [[ -z "${MOLTBOT_HTTP_PORT:-}" ]]; then
-    write_env_kv "MOLTBOT_HTTP_PORT" "18789"
-  fi
-  if [[ -z "${MOLTBOT_GATEWAY_BIND:-}" ]]; then
-    write_env_kv "MOLTBOT_GATEWAY_BIND" "lan"
-  fi
-  if [[ -z "${MOLTBOT_SKIP_CANVAS_HOST:-}" ]]; then
-    write_env_kv "MOLTBOT_SKIP_CANVAS_HOST" "1"
-  fi
-  if [[ -z "${MOLTBOT_HTTPS_PORT:-}" ]]; then
-    write_env_kv "MOLTBOT_HTTPS_PORT" "8443"
+  if [[ -z "${OPENCLAW_HTTPS_PORT:-}" ]]; then
+    write_env_kv "OPENCLAW_HTTPS_PORT" "8443"
   fi
 
   load_env
-}
-
-ensure_data_dirs() {
-  mkdir -p "$REPO_ROOT/data/clawdbot" "$REPO_ROOT/data/clawd"
-  if is_linux; then
-    chown -R 1000:1000 "$REPO_ROOT/data" 2>/dev/null || {
-      if command -v sudo >/dev/null 2>&1; then
-        sudo chown -R 1000:1000 "$REPO_ROOT/data" || true
-      fi
-    }
-    chmod 700 "$REPO_ROOT/data/clawdbot" 2>/dev/null || true
-  fi
-}
-
-config_path() {
-  echo "$REPO_ROOT/data/clawdbot/moltbot.json"
 }

@@ -1,8 +1,2 @@
 .env
-data/
-docs/
-announcements/
-!data/.gitkeep
-!data/*/.gitkeep
-caddy_data/
 *.log

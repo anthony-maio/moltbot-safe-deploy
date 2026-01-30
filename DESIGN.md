@@ -1,40 +1,39 @@
-# Design Notes (why this wrapper exists)
+# Design Notes
 
-## Key goal
+## What This Is
 
-Make the safest deployment the easiest deployment.
+A companion toolkit for OpenClaw that provides:
+- HTTPS reverse proxy (Caddy) for LAN access
+- Scripts with IPv4/IPv6 private IP validation
+- Security guidance
 
-The audience is non-technical users who will copy/paste the shortest guide they find. The wrapper therefore optimizes for:
-- minimal steps
-- defaults that fail-closed (local-only)
-- explicit opt-ins for riskier modes
+## What This Is Not
 
-## Why base on the official image
+- Not a fork of OpenClaw
+- Not a container image distribution
+- Not a replacement for OpenClaw's own security features
 
-Moltbot publishes an official container image (`ghcr.io/moltbot/moltbot`). Using it:
-- reduces accusations of “Trojan fork”
-- keeps upstream updates straightforward
-- avoids embedding git clone/build logic in user installs
+## Why HTTPS Matters
 
-## Why host-side binding is the guardrail
+The OpenClaw Control UI uses WebCrypto for device identity. WebCrypto only works in "secure contexts":
+- `https://` (any host)
+- `http://localhost` or `http://127.0.0.1`
 
-In Docker, the service must usually listen on a routable interface inside the container, otherwise port publishing can fail.
+If you access `http://192.168.1.x:18789/`, WebCrypto fails and you need to downgrade to token-only auth.
 
-Therefore, we keep the process reachable inside the container and restrict exposure by binding the host-side published port to loopback by default.
+The solution is HTTPS, even with a self-signed cert. Caddy makes this easy with automatic internal CA.
 
-## Why we disable Bonjour/mDNS
+## Why We Validate Private IPs
 
-Upstream notes that mDNS discovery can leak operational details on the local network. Disabling it is a safe default for anything that might be exposed beyond a single trusted machine.
+Accidentally binding to a public IP is how people end up on Shodan. The scripts auto-detect your LAN IP and refuse to bind to public addresses.
 
-## Why we disable Canvas host
+Supported ranges:
+- IPv4: RFC 1918 (10.x, 192.168.x, 172.16-31.x)
+- IPv6: ULA (fd00::/8) and link-local (fe80::/10)
 
-The canvas host is an additional HTTP server. If you don't need it, it is a pure attack-surface increase.
+## Why Caddy
 
-## Why we bake apt packages at build time
-
-Installing system packages inside a running container:
-- is not persistent
-- makes restarts fragile
-- encourages users to `docker exec` as root
-
-Instead, we install common dependencies once at build time.
+- Automatic TLS with internal CA
+- Simple config
+- Built-in rate limiting
+- Single binary, easy to containerize

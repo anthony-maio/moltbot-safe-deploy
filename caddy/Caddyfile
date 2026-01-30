@@ -21,12 +21,12 @@
   # Basic rate limiting: 100 requests per 10 seconds per IP
   # Helps against brute-force token guessing
   rate_limit {
-    zone moltbot_limit {
+    zone openclaw_limit {
       key {remote_host}
       events 100
       window 10s
     }
   }
 
-  reverse_proxy moltbot:18789
+  reverse_proxy {$OPENCLAW_GATEWAY_HOST}:{$OPENCLAW_GATEWAY_PORT}
 }

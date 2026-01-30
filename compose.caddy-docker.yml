@@ -1,0 +1,20 @@
+# Override for when OpenClaw is running in Docker
+#
+# Usage:
+#   docker compose -f compose.caddy.yml -f compose.caddy-docker.yml up -d
+#
+# This connects Caddy to OpenClaw's Docker network so it can reach
+# the openclaw-gateway container directly.
+
+services:
+  caddy:
+    environment:
+      OPENCLAW_GATEWAY_HOST: ${OPENCLAW_GATEWAY_HOST:-openclaw-gateway}
+    networks:
+      - default
+      - openclaw
+
+networks:
+  openclaw:
+    external: true
+    name: openclaw_default  # OpenClaw's docker-setup.sh creates this

@@ -1,0 +1,31 @@
+# Caddy HTTPS reverse proxy for OpenClaw
+#
+# For native OpenClaw installs (openclaw gateway running on host):
+#   docker compose -f compose.caddy.yml up -d
+#
+# For Docker OpenClaw installs:
+#   docker compose -f compose.caddy.yml -f compose.caddy-docker.yml up -d
+
+name: openclaw-https
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: openclaw-caddy
+    restart: unless-stopped
+    ports:
+      - "${OPENCLAW_PUBLISH_ADDR:-127.0.0.1}:${OPENCLAW_HTTPS_PORT:-8443}:8443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      OPENCLAW_GATEWAY_HOST: ${OPENCLAW_GATEWAY_HOST:-host.docker.internal}
+      OPENCLAW_GATEWAY_PORT: ${OPENCLAW_GATEWAY_PORT:-18789}
+    extra_hosts:
+      # Allow Caddy to reach host network (for native OpenClaw installs)
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  caddy_data:
+  caddy_config:
