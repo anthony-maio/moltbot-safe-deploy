@@ -1,0 +1,62 @@
+name: moltbot-safe
+
+services:
+  moltbot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BASE_IMAGE: ${MOLTBOT_BASE_IMAGE:-ghcr.io/moltbot/moltbot:main}
+        APT_PACKAGES: ${MOLTBOT_APT_PACKAGES:-ffmpeg python3 python3-venv git curl ca-certificates}
+    image: moltbot-safe:local
+    container_name: moltbot-gateway
+    restart: unless-stopped
+    init: true
+
+    # NETWORK: host-side bind is the real guardrail.
+    # Default is loopback only. Opt-in to LAN in .env.
+    ports:
+      - "${MOLTBOT_PUBLISH_ADDR:-127.0.0.1}:${MOLTBOT_HTTP_PORT:-18789}:18789"
+
+    environment:
+      NODE_ENV: production
+
+      # Pass publish address to container for startup warning
+      MOLTBOT_PUBLISH_ADDR: ${MOLTBOT_PUBLISH_ADDR:-127.0.0.1}
+
+      # Inside-container bind: must be reachable via Docker NAT.
+      # For Dockerized gateway, upstream docs note the default is "lan".
+      CLAWDBOT_GATEWAY_BIND: ${MOLTBOT_GATEWAY_BIND:-lan}
+
+      # Always require auth. The installer writes this into .env.
+      CLAWDBOT_GATEWAY_TOKEN: ${CLAWDBOT_GATEWAY_TOKEN:?Set in .env (installer does this)}
+
+      # Reduce local-network reconnaissance by default.
+      CLAWDBOT_DISABLE_BONJOUR: "1"
+
+      # Attack-surface reduction: disable the extra HTTP server unless you explicitly need it.
+      # See docs for canvas host (default 18793).
+      CLAWDBOT_SKIP_CANVAS_HOST: ${MOLTBOT_SKIP_CANVAS_HOST:-1}
+
+    volumes:
+      # Self-contained persistence: everything lives under ./data/
+      - ./data/clawdbot:/home/node/.clawdbot
+      - ./data/clawd:/home/node/clawd
+
+      # Optional helper tools (mounted read-only): used by our scripts to patch config safely.
+      - ./tools:/opt/moltbot-safe-tools:ro
+
+    user: "1000:1000"
+
+    # Runtime hardening that should not break normal usage.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+    healthcheck:
+      # Uses the built-in health command in the gateway seeing as we are a wrapper we try to preserve
+      test: ["CMD-SHELL", "node dist/index.js health --token \"$CLAWDBOT_GATEWAY_TOKEN\" >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5

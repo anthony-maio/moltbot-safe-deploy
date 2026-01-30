@@ -1,0 +1,32 @@
+{
+  auto_https disable_redirects
+}
+
+:8443 {
+  # Self-managed internal CA. Browsers will warn unless you trust it.
+  # Even with a warning, once you proceed, the origin is HTTPS and WebCrypto works.
+  tls internal
+
+  encode gzip
+
+  # Security headers
+  header {
+    X-Frame-Options DENY
+    X-Content-Type-Options nosniff
+    Referrer-Policy strict-origin-when-cross-origin
+    X-XSS-Protection "1; mode=block"
+    -Server
+  }
+
+  # Basic rate limiting: 100 requests per 10 seconds per IP
+  # Helps against brute-force token guessing
+  rate_limit {
+    zone moltbot_limit {
+      key {remote_host}
+      events 100
+      window 10s
+    }
+  }
+
+  reverse_proxy moltbot:18789
+}

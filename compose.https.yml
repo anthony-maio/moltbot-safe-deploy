@@ -1,0 +1,30 @@
+# Optional override: HTTPS reverse-proxy (Caddy) in front of the gateway.
+# This is ...beta. I have only tested it on Windows. Sorry.
+#
+# Rationale:
+# - The browser Control UI breaks in *plain HTTP* non-secure contexts (WebCrypto/device identity).
+# - If you need remote/LAN UI access, HTTPS avoids the required "insecure auth" downgrade.
+#
+# This override keeps the gateway unexposed on the host and exposes only Caddy.
+
+services:
+  moltbot:
+    # Do not expose the gateway port on the host when using HTTPS.
+    ports: []
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: moltbot-caddy
+    restart: unless-stopped
+    depends_on:
+      - moltbot
+    ports:
+      - "${MOLTBOT_PUBLISH_ADDR:-127.0.0.1}:${MOLTBOT_HTTPS_PORT:-8443}:8443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
